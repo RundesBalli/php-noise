@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 
 /**
  * Configuration
@@ -64,7 +64,7 @@ $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\t
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
 $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
-$help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tMore decimal places are rounded. The decimal separator can be a point or a comma.\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
 $help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
 $help.= "\n";
@@ -217,12 +217,20 @@ $config['tileSize'] = readInt($input, 'tileSize', $config['tileSize'], 1, $max['
 $config['steps'] = readInt($input, 'steps', $config['steps'], 1, $max['steps']);
 
 /**
- * Read the multiplicator. Values below the minimum will be ignored, values above the maximum will be capped.
+ * Read the multiplicator. A comma as decimal separator (e.g. "1,5") is converted to a point.
+ * The value is rounded to one decimal place. Afterwards values below the minimum will be ignored
+ * and values above the maximum will be capped.
+ * 
+ * User input is always a string at this point, even if it is a number ("1.5"). Anything else, e.g. an array
+ * from "?multi[]=5", is invalid and will be ignored.
  */
-if(isset($input['multi']) AND is_numeric($input['multi'])) {
-  $newMulti = floatval($input['multi']);
-  if($newMulti >= $config['multiplicatorMin']) {
-    $config['multiplicator'] = round(min($newMulti, $config['multiplicatorMax']), 1);
+if(isset($input['multi']) AND is_string($input['multi'])) {
+  $newMulti = str_replace(',', '.', $input['multi']);
+  if(is_numeric($newMulti)) {
+    $newMulti = round(floatval($newMulti), 1);
+    if($newMulti >= $config['multiplicatorMin']) {
+      $config['multiplicator'] = min($newMulti, $config['multiplicatorMax']);
+    }
   }
 }
 
