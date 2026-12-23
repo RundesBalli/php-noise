@@ -23,10 +23,10 @@ You can either use this script via CLI or in the Browser.
 In the browser some values are capped, to prevent too big images.  
 
 - **CLI:** The image is saved as a PNG file in the directory `images`.
-- **Browser:** The image is returned as a base64 string in a JSON output, which can be used directly as image source:
+- **Browser:** The image is returned as a base64 string in a JSON output, together with a filename. The base64 string can be used directly as image source:
 
 ```json
-{"base64":"data:image\/png;base64,iVBORw0KGgo..."}
+{"filename":"noise_hex-336699-t50-tS7-mu1.5-st5_....png","base64":"data:image\/png;base64,iVBORw0KGgo..."}
 ```
 
 ### :rotating_light: Exit codes (CLI)

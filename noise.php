@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 
 /**
  * Configuration
@@ -195,7 +195,7 @@ if(php_sapi_name() == 'cli') {
     echo $introText;
     echo $help;
     echo "In a browser, you can simply provide those parameters via GET.\n";
-    echo "The image is returned as a base64 string in a JSON output.\n\n";
+    echo "The image is returned as a base64 string in a JSON output, together with a filename.\n\n";
     echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
     die();
   }
@@ -357,6 +357,12 @@ while($draw_x < $x) {
 }
 
 /**
+ * Generate the filename. If a valid hex code is provided, it will be used instead of the RGB values.
+ */
+$filename = 'noise_'.($hex !== FALSE ? 'hex-'.$hex['hex'] : 'r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b']);
+$filename.= '-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.substr(md5(date('Y-m-d_H-i-s').microtime()), 0, 6).'.png';
+
+/**
  * Save the image as a file (CLI) or return it as a base64 string in a JSON output (browser).
  */
 if($verbose == 1) {
@@ -368,11 +374,6 @@ if($verbose == 1) {
     exit(1);
   }
 
-  /**
-   * Generate the filename. If a valid hex code is provided, it will be used instead of the RGB values.
-   */
-  $filename = 'noise_'.($hex !== FALSE ? 'hex-'.$hex['hex'] : 'r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b']);
-  $filename.= '-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
   $path = $config['imageDir'].'/'.$filename;
 
   if(!@imagepng($im, $path)) {
@@ -389,6 +390,9 @@ if($verbose == 1) {
   imagepng($im);
   $image = ob_get_clean();
   header('Content-Type: application/json');
-  echo json_encode(['base64' => 'data:image/png;base64,'.base64_encode($image)]);
+  echo json_encode([
+    'filename' => $filename,
+    'base64' => 'data:image/png;base64,'.base64_encode($image),
+  ]);
 }
 ?>
