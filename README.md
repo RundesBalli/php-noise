@@ -55,10 +55,6 @@ All parameters are optional. A script call in the browser requires passing param
 	Width and height of one tile in pixels.
 	Default: 7
 	In CLI this value isn't capped. Outside of the CLI its capped to 20.
---borderWidth <value>
-	Width of the grid which is drawed between tiles in pixels.
-	Default: 0
-	In CLI this value isn't capped. Outside of the CLI its capped to 15.
 --mode <value>
 	Color calculation mode.
 	1. brightness:	Calculates the colors by brightness adjustments based on the reference color.

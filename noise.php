@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.2.6';
+const VERSION = '1.2.7';
 
 /**
  * Configuration
@@ -22,7 +22,6 @@ const VERSION = '1.2.6';
 $config = [
   'tiles' => 50,          // Number of tiles per row and column. The image is square.
   'tileSize' => 7,        // Width and height of one tile in pixels.
-  'borderWidth' => 0,     // Width of the grid between the tiles in pixels. 0 = no grid.
   'mode' => 'brightness', // Color calculation mode: "brightness" or "around".
   'multiplicator' => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
   'steps' => 5,           // Number of colors below and above the reference color. Only used in brightness mode.
@@ -31,7 +30,6 @@ $config = [
   'max' => [
     'tiles' => 50,
     'tileSize' => 20,
-    'borderWidth' => 15,
     'steps' => 50,
   ],
 ];
@@ -63,7 +61,6 @@ $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\t
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
 $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
-$help.= "--borderWidth <value>\n\tWidth of the grid which is drawn between the tiles in pixels.\n\tDefault: ".$config['borderWidth']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['borderWidth'].".\n";
 $help.= "--mode <value>\n\tColor calculation mode.\n\t1. brightness:\tCalculates the colors by brightness adjustments based on the reference color.\n\t2. around:\tCalculates the colors randomly around the reference color.\n\tDefault: ".$config['mode']."\n";
 $help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place, capped to 100.\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
@@ -167,7 +164,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * Read arguments provided by CLI script call.
    */
-  $input = getopt('hr:g:b:', ['help', 'tiles:', 'tileSize:', 'borderWidth:', 'mode:', 'hex:', 'multi:', 'steps:']);
+  $input = getopt('hr:g:b:', ['help', 'tiles:', 'tileSize:', 'mode:', 'hex:', 'multi:', 'steps:']);
 
   /**
    * If the help is requested, show the help text and exit the script.
@@ -179,7 +176,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * In CLI the values aren't capped.
    */
-  $max = ['tiles' => NULL, 'tileSize' => NULL, 'borderWidth' => NULL, 'steps' => NULL];
+  $max = ['tiles' => NULL, 'tileSize' => NULL, 'steps' => NULL];
 } else {
   /**
    * Script is called via browser.
@@ -215,7 +212,6 @@ if(php_sapi_name() == 'cli') {
  */
 $config['tiles'] = readInt($input, 'tiles', $config['tiles'], 1, $max['tiles']);
 $config['tileSize'] = readInt($input, 'tileSize', $config['tileSize'], 1, $max['tileSize']);
-$config['borderWidth'] = readInt($input, 'borderWidth', $config['borderWidth'], 0, $max['borderWidth']);
 $config['steps'] = readInt($input, 'steps', $config['steps'], 1, $max['steps']);
 
 /**
@@ -245,7 +241,7 @@ if(isset($input['hex']) AND $input['hex'] !== '') {
   $hex = (is_string($input['hex']) ? hex2rgb($input['hex']) : FALSE);
   if($hex) {
     $arg = colorPicker($hex);
-    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-bW'.$config['borderWidth'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
+    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
   } else {
     $arg = colorPicker([]);
   }
@@ -254,11 +250,9 @@ if(isset($input['hex']) AND $input['hex'] !== '') {
 }
 
 /**
- * Image dimensions in pixels
- * 
- * Every tile has a border on its right and bottom side, so the image can be repeated seamlessly as a background.
+ * Image dimensions in pixels. The image is square.
  */
-$x = ($config['tiles']*$config['tileSize'])+($config['tiles']*$config['borderWidth']);
+$x = $config['tiles']*$config['tileSize'];
 $y = $x;
 
 /**
@@ -321,33 +315,6 @@ if($config['mode'] == 'around') {
   if($verbose == 1) {
     echo 'Possible colors generated: '.count($colors)."\n\n";
   }
-
-  /**
-   * Generate the random border color.
-   */
-  if($verbose == 1) {
-    echo "Generated border color:\n";
-  }
-  $borderColor = [];
-  foreach($color AS $key => $val) {
-    $borderColor[$key] = random_int($val['min'], $val['max']);
-    if($verbose == 1) {
-      echo strtoupper($key).': '.$borderColor[$key]."\n";
-    }
-  }
-  if($verbose == 1) {
-    echo "\n";
-  }
-
-  /**
-   * Delete the border color from the possible colors array, so that no tile has the same color as the border.
-   */
-  if(isset($colors[array_search([$borderColor['r'], $borderColor['g'], $borderColor['b']], $colors, true)])) {
-    unset($colors[array_search([$borderColor['r'], $borderColor['g'], $borderColor['b']], $colors, true)]);
-    if($verbose == 1) {
-      echo "Info: Border color deleted from possible colors array.\n\n";
-    }
-  }
 } else {
   /**
    * "brightness" mode
@@ -387,17 +354,9 @@ if($config['mode'] == 'around') {
   }
 
   /**
-   * If there are no borders, the script can use the reference color as a tile color.
-   * Otherwise the reference color is used as $borderColor.
+   * Add the reference color itself.
    */
-  if($config['borderWidth'] == 0) {
-    $colors[] = [$r, $g, $b];
-  } else {
-    if($verbose == 1) {
-      echo "Border color: same as reference color.\nR: ".$r."\nG: ".$g."\nB: ".$b."\n\n";
-    }
-    $borderColor = ['r' => $r, 'g' => $g, 'b' => $b];
-  }
+  $colors[] = [$r, $g, $b];
 
   /**
    * Generate the brighter color shades above the reference color.
@@ -434,24 +393,6 @@ if($config['mode'] == 'around') {
 $im = imagecreatetruecolor($x, $y);
 
 /**
- * Draw the grid between the tiles, if the border width is above 0.
- */
-if($config['borderWidth'] > 0) {
-  $draw_x = 0;
-  $draw_y = 0;
-  while($draw_x < $x) {
-    $draw_x = $draw_x + $config['tileSize'];
-    imagefilledrectangle($im, $draw_x, 0, ($draw_x + ($config['borderWidth']-1)), $y, imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
-    $draw_x = $draw_x + $config['borderWidth'];
-  }
-  while($draw_y < $y) {
-    $draw_y = $draw_y + $config['tileSize'];
-    imagefilledrectangle($im, 0, $draw_y, $x, ($draw_y + ($config['borderWidth']-1)), imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
-    $draw_y = $draw_y + $config['borderWidth'];
-  }
-}
-
-/**
  * Draw the tiles column by column, each with a random color from the possible colors array.
  */
 $draw_x = 0;
@@ -462,9 +403,9 @@ while($draw_x < $x) {
     $randomColor = $colors[array_rand($colors)];
     $tileColor = imagecolorallocate($im, $randomColor[0], $randomColor[1], $randomColor[2]);
     imagefilledrectangle($im, $draw_x, $draw_y, $draw_x+$config['tileSize']-1, $draw_y+$config['tileSize']-1, $tileColor);
-    $draw_y = $draw_y+$config['tileSize']+$config['borderWidth'];
+    $draw_y = $draw_y+$config['tileSize'];
   }
-  $draw_x = $draw_x+$config['tileSize']+$config['borderWidth'];
+  $draw_x = $draw_x+$config['tileSize'];
 }
 
 /**
@@ -474,7 +415,7 @@ if(empty($filename)) {
   /**
    * If a valid hex code is provided, the filename has already been generated above.
    */
-  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-bW'.$config['borderWidth'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
+  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
 }
 if($verbose == 1) {
   imagePNG($im, './images/'.$filename);
