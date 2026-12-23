@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 
 /**
  * Configuration
@@ -22,8 +22,12 @@ const VERSION = '1.3.0';
 $config = [
   'tiles' => 50,          // Number of tiles per row and column. The image is square.
   'tileSize' => 7,        // Width and height of one tile in pixels.
-  'multiplicator' => 1.5, // Percentage spacing between the colors.
+  'multiplicator' => 1.5, // Factor for the brightness spacing between the colors.
   'steps' => 5,           // Number of colors below and above the reference color.
+
+  // Allowed range of the multiplicator, for CLI and browser. Higher values will be capped to the maximum.
+  'multiplicatorMin' => 0.1,
+  'multiplicatorMax' => 20,
 
   // Maximum values outside of the CLI, to prevent too big images. Higher values will be capped to these values.
   'max' => [
@@ -60,7 +64,7 @@ $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\t
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
 $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
-$help.= "--multi <value>\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place, capped to 100.\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
 $help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
 $help.= "\n";
@@ -213,12 +217,12 @@ $config['tileSize'] = readInt($input, 'tileSize', $config['tileSize'], 1, $max['
 $config['steps'] = readInt($input, 'steps', $config['steps'], 1, $max['steps']);
 
 /**
- * Check if the provided multiplicator is above 0. It is a percentage, therefore it is capped to 100.
+ * Read the multiplicator. Values below the minimum will be ignored, values above the maximum will be capped.
  */
 if(isset($input['multi']) AND is_numeric($input['multi'])) {
-  $newMulti = round(min(floatval($input['multi']), 100), 1);
-  if($newMulti > 0) {
-    $config['multiplicator'] = $newMulti;
+  $newMulti = floatval($input['multi']);
+  if($newMulti >= $config['multiplicatorMin']) {
+    $config['multiplicator'] = round(min($newMulti, $config['multiplicatorMax']), 1);
   }
 }
 
