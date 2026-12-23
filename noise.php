@@ -6,7 +6,7 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2.4
+ * @version   1.2.5
  * @see       https://github.com/RundesBalli/php-noise
  */
 
@@ -16,19 +16,19 @@
  * These are the default values. They will be overwritten by valid parameters provided by the user.
  */
 $config = [
-  "tiles" => 50,          // Number of tiles per row and column. The image is square.
-  "tileSize" => 7,        // Width and height of one tile in pixels.
-  "borderWidth" => 0,     // Width of the grid between the tiles in pixels. 0 = no grid.
-  "mode" => "brightness", // Color calculation mode: "brightness" or "around".
-  "multiplicator" => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
-  "steps" => 5,           // Number of colors below and above the reference color. Only used in brightness mode.
+  'tiles' => 50,          // Number of tiles per row and column. The image is square.
+  'tileSize' => 7,        // Width and height of one tile in pixels.
+  'borderWidth' => 0,     // Width of the grid between the tiles in pixels. 0 = no grid.
+  'mode' => 'brightness', // Color calculation mode: "brightness" or "around".
+  'multiplicator' => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
+  'steps' => 5,           // Number of colors below and above the reference color. Only used in brightness mode.
 
   // Maximum values outside of the CLI, to prevent too big images. Higher values will be capped to these values.
-  "max" => [
-    "tiles" => 50,
-    "tileSize" => 20,
-    "borderWidth" => 15,
-    "steps" => 50,
+  'max' => [
+    'tiles' => 50,
+    'tileSize' => 20,
+    'borderWidth' => 15,
+    'steps' => 50,
   ],
 ];
 
@@ -45,7 +45,7 @@ $introText = "       __
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
 // ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
-$introText.= "PHP noise image generator v1.2.4\n\n";
+$introText.= "PHP noise image generator v1.2.5\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
@@ -101,7 +101,7 @@ function colorPicker(array $paramColors): array {
  * @return array|false The RGB array (keys: r, g, b, hex) or FALSE if the hex code is invalid.
  */
 function hex2rgb(string $hex): array|false {
-  if(preg_match("/^#?([0-9a-f]{6}|[0-9a-f]{3})$/iD", $hex, $result) !== 1) {
+  if(preg_match('/^#?([0-9a-f]{6}|[0-9a-f]{3})$/iD', $hex, $result) !== 1) {
     return FALSE;
   }
   $hex = $result[1];
@@ -115,10 +115,10 @@ function hex2rgb(string $hex): array|false {
     $digits = $hex;
   }
   return [
-    "r" => hexdec(substr($digits, 0, 2)),
-    "g" => hexdec(substr($digits, 2, 2)),
-    "b" => hexdec(substr($digits, 4, 2)),
-    "hex" => $hex,
+    'r' => hexdec(substr($digits, 0, 2)),
+    'g' => hexdec(substr($digits, 2, 2)),
+    'b' => hexdec(substr($digits, 4, 2)),
+    'hex' => $hex,
   ];
 }
 
@@ -163,7 +163,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * Read arguments provided by CLI script call.
    */
-  $input = getopt("hr:g:b:", ["help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"]);
+  $input = getopt('hr:g:b:', ['help', 'tiles:', 'tileSize:', 'borderWidth:', 'mode:', 'hex:', 'multi:', 'steps:']);
 
   /**
    * If the help is requested, show the help text and exit the script.
@@ -175,7 +175,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * In CLI the values aren't capped.
    */
-  $max = ["tiles" => NULL, "tileSize" => NULL, "borderWidth" => NULL, "steps" => NULL];
+  $max = ['tiles' => NULL, 'tileSize' => NULL, 'borderWidth' => NULL, 'steps' => NULL];
 } else {
   /**
    * Script is called via browser.
@@ -187,7 +187,7 @@ if(php_sapi_name() == 'cli') {
    * If the help is requested, show the help text and exit the script.
    */
   if(isset($input['h']) OR isset($input['help'])) {
-    header("Content-Type: text/plain");
+    header('Content-Type: text/plain');
     echo $introText;
     echo $help;
     echo "In a browser, you can simply provide those parameters via GET.\n\n";
@@ -209,15 +209,15 @@ if(php_sapi_name() == 'cli') {
 /**
  * Read the numeric parameters. Missing or invalid values will be replaced by the default values.
  */
-$config['tiles'] = readInt($input, "tiles", $config['tiles'], 1, $max['tiles']);
-$config['tileSize'] = readInt($input, "tileSize", $config['tileSize'], 1, $max['tileSize']);
-$config['borderWidth'] = readInt($input, "borderWidth", $config['borderWidth'], 0, $max['borderWidth']);
-$config['steps'] = readInt($input, "steps", $config['steps'], 1, $max['steps']);
+$config['tiles'] = readInt($input, 'tiles', $config['tiles'], 1, $max['tiles']);
+$config['tileSize'] = readInt($input, 'tileSize', $config['tileSize'], 1, $max['tileSize']);
+$config['borderWidth'] = readInt($input, 'borderWidth', $config['borderWidth'], 0, $max['borderWidth']);
+$config['steps'] = readInt($input, 'steps', $config['steps'], 1, $max['steps']);
 
 /**
  * Check the color calculation mode. If the provided mode is unknown, the default mode is used.
  */
-if(isset($input['mode']) AND in_array($input['mode'], ["brightness", "around"], TRUE)) {
+if(isset($input['mode']) AND in_array($input['mode'], ['brightness', 'around'], TRUE)) {
   $config['mode'] = $input['mode'];
 }
 
@@ -237,11 +237,11 @@ if(isset($input['multi']) AND is_numeric($input['multi'])) {
  * If a hex code is provided, the RGB values will be ignored. If the hex code is invalid, a random color will be generated.
  * An empty hex code is treated as not provided, because forms also submit empty fields.
  */
-if(isset($input['hex']) AND $input['hex'] !== "") {
+if(isset($input['hex']) AND $input['hex'] !== '') {
   $hex = (is_string($input['hex']) ? hex2rgb($input['hex']) : FALSE);
   if($hex) {
     $arg = colorPicker($hex);
-    $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-bW'.$config['borderWidth'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
   } else {
     $arg = colorPicker([]);
   }
@@ -260,7 +260,7 @@ $y = $x;
 /**
  * Color calculation mode
  */
-if($config['mode'] == "around") {
+if($config['mode'] == 'around') {
   /**
    * "around" mode
    * 
@@ -274,7 +274,7 @@ if($config['mode'] == "around") {
   $color = [];
   foreach($arg AS $key => $val) {
     if($verbose == 1) {
-      echo strtoupper($key).": ".$val." ";
+      echo strtoupper($key).': '.$val.' ';
     }
     if($val < 10) {
       $color[$key]['min'] = 0;
@@ -296,7 +296,7 @@ if($config['mode'] == "around") {
       }
     }
     if($verbose == 1) {
-      echo "(".$color[$key]['min']."|".$color[$key]['max'].")\n";
+      echo '('.$color[$key]['min'].'|'.$color[$key]['max'].")\n";
     }
   }
   if($verbose == 1) {
@@ -315,7 +315,7 @@ if($config['mode'] == "around") {
     }
   }
   if($verbose == 1) {
-    echo "Possible colors generated: ".count($colors)."\n\n";
+    echo 'Possible colors generated: '.count($colors)."\n\n";
   }
 
   /**
@@ -328,7 +328,7 @@ if($config['mode'] == "around") {
   foreach($color AS $key => $val) {
     $borderColor[$key] = random_int($val['min'], $val['max']);
     if($verbose == 1) {
-      echo strtoupper($key).": ".$borderColor[$key]."\n";
+      echo strtoupper($key).': '.$borderColor[$key]."\n";
     }
   }
   if($verbose == 1) {
@@ -392,7 +392,7 @@ if($config['mode'] == "around") {
     if($verbose == 1) {
       echo "Border color: same as reference color.\nR: ".$r."\nG: ".$g."\nB: ".$b."\n\n";
     }
-    $borderColor = ["r" => $r, "g" => $g, "b" => $b];
+    $borderColor = ['r' => $r, 'g' => $g, 'b' => $b];
   }
 
   /**
@@ -420,7 +420,7 @@ if($config['mode'] == "around") {
   $colors = array_unique($colors, SORT_REGULAR);
 
   if($verbose == 1) {
-    echo "Possible colors generated: ".count($colors)."\n\n";
+    echo 'Possible colors generated: '.count($colors)."\n\n";
   }
 }
 
@@ -470,20 +470,20 @@ if(empty($filename)) {
   /**
    * If a valid hex code is provided, the filename has already been generated above.
    */
-  $filename = "noise_r".$arg['r']."-g".$arg['g']."-b".$arg['b']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-bW'.$config['borderWidth'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
 }
 if($verbose == 1) {
-  imagePNG($im, "./images/".$filename);
-  echo "Output to:\n".realpath("./images/".$filename)."\n\n";
+  imagePNG($im, './images/'.$filename);
+  echo "Output to:\n".realpath('./images/'.$filename)."\n\n";
   echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
 } else {
   if($base64 == 1) {
-    imagePNG($im, "/tmp/".$filename);
+    imagePNG($im, '/tmp/'.$filename);
     header('Content-Type: application/json');
     $output = [
-      'base64' => "data:image/png;base64,".base64_encode(file_get_contents("/tmp/".$filename)),
+      'base64' => 'data:image/png;base64,'.base64_encode(file_get_contents('/tmp/'.$filename)),
     ];
-    unlink("/tmp/".$filename);
+    unlink('/tmp/'.$filename);
     die(json_encode($output));
   } else {
     header('Content-Type: image/png');
