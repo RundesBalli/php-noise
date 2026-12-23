@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.3.3';
+const VERSION = '1.3.4';
 
 /**
  * Configuration
@@ -351,12 +351,6 @@ while($draw_x < $x) {
 }
 
 /**
- * Generate the filename. If a valid hex code is provided, it will be used instead of the RGB values.
- */
-$filename = 'noise_'.($hex !== FALSE ? 'hex-'.$hex['hex'] : 'r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b']);
-$filename.= '-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
-
-/**
  * Save the image (CLI) or output it (browser).
  */
 if($verbose == 1) {
@@ -368,7 +362,13 @@ if($verbose == 1) {
     exit(1);
   }
 
+  /**
+   * Generate the filename. If a valid hex code is provided, it will be used instead of the RGB values.
+   */
+  $filename = 'noise_'.($hex !== FALSE ? 'hex-'.$hex['hex'] : 'r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b']);
+  $filename.= '-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
   $path = $config['imageDir'].'/'.$filename;
+
   if(!@imagepng($im, $path)) {
     fwrite(STDERR, "Error: The image could not be saved. Please check the permissions of the directory:\n".$config['imageDir']."\n");
     exit(2);
@@ -377,17 +377,17 @@ if($verbose == 1) {
   echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
 } else {
   if($base64 == 1) {
-    imagePNG($im, '/tmp/'.$filename);
+    /**
+     * Catch the image output in a buffer, so that no temporary file is needed.
+     */
+    ob_start();
+    imagepng($im);
+    $image = ob_get_clean();
     header('Content-Type: application/json');
-    $output = [
-      'base64' => 'data:image/png;base64,'.base64_encode(file_get_contents('/tmp/'.$filename)),
-    ];
-    unlink('/tmp/'.$filename);
-    die(json_encode($output));
+    echo json_encode(['base64' => 'data:image/png;base64,'.base64_encode($image)]);
   } else {
     header('Content-Type: image/png');
-    imagePNG($im);
+    imagepng($im);
   }
 }
-imagedestroy($im);
 ?>
