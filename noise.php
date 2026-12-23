@@ -6,9 +6,13 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2.5
  * @see       https://github.com/RundesBalli/php-noise
  */
+
+/**
+ * Version number
+ */
+const VERSION = '1.2.6';
 
 /**
  * Configuration
@@ -45,7 +49,7 @@ $introText = "       __
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
 // ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
-$introText.= "PHP noise image generator v1.2.5\n\n";
+$introText.= 'PHP noise image generator v'.VERSION."\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
