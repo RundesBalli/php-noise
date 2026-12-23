@@ -29,6 +29,12 @@ In the browser some values are capped, to prevent too big images.
 {"base64":"data:image\/png;base64,iVBORw0KGgo..."}
 ```
 
+### :rotating_light: Exit codes (CLI)
+- `0`: Everything is ok.
+- `1`: The directory `images` could not be created.
+- `2`: The image could not be saved.
+- `3`: The image could not be created, because it is too big.
+
 ### :clipboard: Parameters
 $`php noise.php --help` and $`php noise.php -h`, and `./noise.php?help` in the browser will show all possible parameters.  
 All parameters are optional. A script call in the browser requires passing parameters via GET.

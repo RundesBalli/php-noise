@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 /**
  * Configuration
@@ -324,9 +324,21 @@ if($verbose == 1) {
 }
 
 /**
- * Create the image.
+ * Create the image. This fails if the image is too big for PHP or for the available memory.
  */
-$im = imagecreatetruecolor($x, $y);
+try {
+  $im = @imagecreatetruecolor($x, $y);
+} catch(Error $e) {
+  $im = FALSE;
+}
+if($im === FALSE) {
+  if($verbose == 1) {
+    fwrite(STDERR, "Error: The image could not be created. It is probably too big:\n".$x.' x '.$y." pixels\n");
+  } else {
+    http_response_code(500);
+  }
+  exit(3);
+}
 
 /**
  * Draw the tiles column by column, each with a random color from the possible colors array.
