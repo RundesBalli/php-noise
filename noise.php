@@ -5,14 +5,14 @@
  * A script for generating (random) noise background images.
  * 
  * @author    RundesBalli <github@rundesballi.com>
- * @copyright 2022 RundesBalli
+ * @copyright 2026 RundesBalli
  * @see       https://github.com/RundesBalli/php-noise
  */
 
 /**
  * Version number
  */
-const VERSION = '1.3.5';
+const VERSION = '1.4.0';
 
 /**
  * Configuration
@@ -69,7 +69,6 @@ $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is 
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
 $help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tMore decimal places are rounded. The decimal separator can be a point or a comma.\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
-$help.= "--base64 (browser only)\n\tReturns the image as a base64 string in a JSON output.";
 $help.= "\n";
 
 /**
@@ -163,7 +162,6 @@ if(php_sapi_name() == 'cli') {
    * Script is called via CLI.
    */
   $verbose = 1;
-  $base64 = 0;
   echo $introText;
 
   /**
@@ -196,15 +194,11 @@ if(php_sapi_name() == 'cli') {
     header('Content-Type: text/plain');
     echo $introText;
     echo $help;
-    echo "In a browser, you can simply provide those parameters via GET.\n\n";
+    echo "In a browser, you can simply provide those parameters via GET.\n";
+    echo "The image is returned as a base64 string in a JSON output.\n\n";
     echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
     die();
   }
-
-  /**
-   * Check if the image should be returned as a base64 string in a JSON output.
-   */
-  $base64 = (isset($input['base64']) ? 1 : 0);
 
   /**
    * Outside of the CLI the values are capped.
@@ -351,7 +345,7 @@ while($draw_x < $x) {
 }
 
 /**
- * Save the image (CLI) or output it (browser).
+ * Save the image as a file (CLI) or return it as a base64 string in a JSON output (browser).
  */
 if($verbose == 1) {
   /**
@@ -376,18 +370,13 @@ if($verbose == 1) {
   echo "Output to:\n".realpath($path)."\n\n";
   echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
 } else {
-  if($base64 == 1) {
-    /**
-     * Catch the image output in a buffer, so that no temporary file is needed.
-     */
-    ob_start();
-    imagepng($im);
-    $image = ob_get_clean();
-    header('Content-Type: application/json');
-    echo json_encode(['base64' => 'data:image/png;base64,'.base64_encode($image)]);
-  } else {
-    header('Content-Type: image/png');
-    imagepng($im);
-  }
+  /**
+   * Catch the image output in a buffer, so that no temporary file is needed.
+   */
+  ob_start();
+  imagepng($im);
+  $image = ob_get_clean();
+  header('Content-Type: application/json');
+  echo json_encode(['base64' => 'data:image/png;base64,'.base64_encode($image)]);
 }
 ?>

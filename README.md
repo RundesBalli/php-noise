@@ -22,6 +22,13 @@ In CLI mode the images are saved in the directory `images` next to the script. I
 You can either use this script via CLI or in the Browser.  
 In the browser some values are capped, to prevent too big images.  
 
+- **CLI:** The image is saved as a PNG file in the directory `images`.
+- **Browser:** The image is returned as a base64 string in a JSON output, which can be used directly as image source:
+
+```json
+{"base64":"data:image\/png;base64,iVBORw0KGgo..."}
+```
+
 ### :clipboard: Parameters
 $`php noise.php --help` and $`php noise.php -h`, and `./noise.php?help` in the browser will show all possible parameters.  
 All parameters are optional. A script call in the browser requires passing parameters via GET.
@@ -58,8 +65,6 @@ All parameters are optional. A script call in the browser requires passing param
 	Increases or decreases the number of possible colors above and below the reference color.
 	Default: 5
 	In CLI this value isn't capped. Outside of the CLI it's capped to 50.
---base64 (browser only)
-	Returns the image as a base64 string in a JSON output.
 ```
 
 ## :bookmark_tabs: Examples
