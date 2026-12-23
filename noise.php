@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.3.2';
+const VERSION = '1.3.3';
 
 /**
  * Configuration
@@ -24,6 +24,9 @@ $config = [
   'tileSize' => 7,        // Width and height of one tile in pixels.
   'multiplicator' => 1.5, // Factor for the brightness spacing between the colors.
   'steps' => 5,           // Number of colors below and above the reference color.
+
+  // Directory in which the images are saved in CLI mode. It will be created automatically if it doesn't exist.
+  'imageDir' => __DIR__.'/images',
 
   // Allowed range of the multiplicator, for CLI and browser. Higher values will be capped to the maximum.
   'multiplicatorMin' => 0.1,
@@ -240,14 +243,12 @@ if(isset($input['multi']) AND is_string($input['multi'])) {
  * If a hex code is provided, the RGB values will be ignored. If the hex code is invalid, a random color will be generated.
  * An empty hex code is treated as not provided, because forms also submit empty fields.
  */
+$hex = FALSE;
 if(isset($input['hex']) AND $input['hex'] !== '') {
-  $hex = (is_string($input['hex']) ? hex2rgb($input['hex']) : FALSE);
-  if($hex) {
-    $arg = colorPicker($hex);
-    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
-  } else {
-    $arg = colorPicker([]);
+  if(is_string($input['hex'])) {
+    $hex = hex2rgb($input['hex']);
   }
+  $arg = colorPicker($hex !== FALSE ? $hex : []);
 } else {
   $arg = colorPicker($input);
 }
@@ -350,17 +351,29 @@ while($draw_x < $x) {
 }
 
 /**
+ * Generate the filename. If a valid hex code is provided, it will be used instead of the RGB values.
+ */
+$filename = 'noise_'.($hex !== FALSE ? 'hex-'.$hex['hex'] : 'r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b']);
+$filename.= '-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
+
+/**
  * Save the image (CLI) or output it (browser).
  */
-if(empty($filename)) {
-  /**
-   * If a valid hex code is provided, the filename has already been generated above.
-   */
-  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
-}
 if($verbose == 1) {
-  imagePNG($im, './images/'.$filename);
-  echo "Output to:\n".realpath('./images/'.$filename)."\n\n";
+  /**
+   * Create the image directory, if it doesn't exist.
+   */
+  if(!is_dir($config['imageDir']) AND !@mkdir($config['imageDir'], 0755, TRUE)) {
+    fwrite(STDERR, "Error: The directory could not be created:\n".$config['imageDir']."\n");
+    exit(1);
+  }
+
+  $path = $config['imageDir'].'/'.$filename;
+  if(!@imagepng($im, $path)) {
+    fwrite(STDERR, "Error: The image could not be saved. Please check the permissions of the directory:\n".$config['imageDir']."\n");
+    exit(2);
+  }
+  echo "Output to:\n".realpath($path)."\n\n";
   echo "Please report bugs to:\nhttps://github.com/RundesBalli/php-noise/issues\n";
 } else {
   if($base64 == 1) {

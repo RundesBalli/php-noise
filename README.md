@@ -16,7 +16,7 @@ You can install `php-gd` with:
 ```
 sudo apt install php-gd
 ```
-Create a directory `mkdir images` and `chmod 0777 ./images/` it.
+In CLI mode the images are saved in the directory `images` next to the script. It will be created automatically.
 
 ## :computer: Platform
 You can either use this script via CLI or in the Browser.  
