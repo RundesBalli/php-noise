@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.3.4';
+const VERSION = '1.3.5';
 
 /**
  * Configuration
@@ -69,7 +69,7 @@ $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is 
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
 $help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tMore decimal places are rounded. The decimal separator can be a point or a comma.\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
-$help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
+$help.= "--base64 (browser only)\n\tReturns the image as a base64 string in a JSON output.";
 $help.= "\n";
 
 /**

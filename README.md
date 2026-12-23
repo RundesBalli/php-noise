@@ -20,7 +20,7 @@ In CLI mode the images are saved in the directory `images` next to the script. I
 
 ## :computer: Platform
 You can either use this script via CLI or in the Browser.  
-The Browser script has several high-caps to prevent too big values.  
+In the browser some values are capped, to prevent too big images.  
 
 ### :clipboard: Parameters
 $`php noise.php --help` and $`php noise.php -h`, and `./noise.php?help` in the browser will show all possible parameters.  
@@ -32,7 +32,8 @@ All parameters are optional. A script call in the browser requires passing param
 --hex <value>
 	Color HEX Code
 	Possible values: #000000-#FFFFFF
-	The hash (#) must not be provided. If the parameter is provided, the -r -g -b parameters will be ignored.
+	The leading hash (#) is optional. In CLI it has to be quoted, in a browser it has to be encoded as %23.
+	If the parameter is provided, the -r -g -b parameters will be ignored.
 	If the Hex-Code is invalid, a random color will be generated.
 -r <value>, -g <value>, -b <value>
 	Red, green, blue
@@ -41,16 +42,24 @@ All parameters are optional. A script call in the browser requires passing param
 	If the --hex parameter is provided, all three of these parameters will be ignored.
 --tiles <value>
 	Number of tiles per row and column.
-	The image is square, therefore it hast $tiles x $tiles tiles.
+	The image is square, therefore it has $tiles x $tiles tiles.
 	Default: 50
-	In CLI this value isn't capped. Outside of the CLI its capped to 50.
+	In CLI this value isn't capped. Outside of the CLI it's capped to 50.
 --tileSize <value>
 	Width and height of one tile in pixels.
 	Default: 7
-	In CLI this value isn't capped. Outside of the CLI its capped to 20.
---json
-	Saves the image and returns a JSON-String with the filename.
-	Only via GET in browsermode.
+	In CLI this value isn't capped. Outside of the CLI it's capped to 20.
+--multi <value>
+	Factor which increases or decreases the brightness spacing between the colors.
+	Allowed values are floating point numbers with one decimal place from 0.1 to 20. Higher values are capped to 20.
+	More decimal places are rounded. The decimal separator can be a point or a comma.
+	Default: 1.5
+--steps <value>
+	Increases or decreases the number of possible colors above and below the reference color.
+	Default: 5
+	In CLI this value isn't capped. Outside of the CLI it's capped to 50.
+--base64 (browser only)
+	Returns the image as a base64 string in a JSON output.
 ```
 
 ## :bookmark_tabs: Examples
