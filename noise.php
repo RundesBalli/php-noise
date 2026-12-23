@@ -6,7 +6,7 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2.1
+ * @version   1.2.2
  * @see       https://github.com/RundesBalli/php-noise
  */
 
@@ -15,14 +15,22 @@
  * 
  * These are the default values. They will be overwritten by valid parameters provided by the user.
  */
-$config = array(
+$config = [
   "tiles" => 50,          // Number of tiles per row and column. The image is square.
   "tileSize" => 7,        // Width and height of one tile in pixels.
   "borderWidth" => 0,     // Width of the grid between the tiles in pixels. 0 = no grid.
   "mode" => "brightness", // Color calculation mode: "brightness" or "around".
   "multiplicator" => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
-  "steps" => 5            // Number of colors below and above the reference color. Only used in brightness mode.
-);
+  "steps" => 5,           // Number of colors below and above the reference color. Only used in brightness mode.
+
+  // Maximum values outside of the CLI, to prevent too big images. Higher values will be capped to these values.
+  "max" => [
+    "tiles" => 50,
+    "tileSize" => 20,
+    "borderWidth" => 15,
+    "steps" => 50
+  ],
+];
 
 /**
  * Intro text
@@ -37,7 +45,7 @@ $introText = "       __
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
 // ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
-$introText.= "PHP noise image generator v1.2.1\n\n";
+$introText.= "PHP noise image generator v1.2.2\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
@@ -47,14 +55,14 @@ $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 $help = "Usage:\n";
 $help.= "All parameters are optional.\n";
 $help.= "-h, --help\n\tShows this help text and exits the script.\n";
-$help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\tThe hash (#) must not be provided. If the parameter is provided, the -r -g -b parameters will be ignored.\n\tIf the Hex-Code is invalid, a random color will be generated.\n";
+$help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\tThe leading hash (#) is optional. In CLI it has to be quoted, in a browser it has to be encoded as %23.\n\tIf the parameter is provided, the -r -g -b parameters will be ignored.\n\tIf the Hex-Code is invalid, a random color will be generated.\n";
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
-$help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 50.\n";
-$help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 20.\n";
-$help.= "--borderWidth <value>\n\tWidth of the grid which is drawn between the tiles in pixels.\n\tDefault: ".$config['borderWidth']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 15.\n";
+$help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
+$help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
+$help.= "--borderWidth <value>\n\tWidth of the grid which is drawn between the tiles in pixels.\n\tDefault: ".$config['borderWidth']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['borderWidth'].".\n";
 $help.= "--mode <value>\n\tColor calculation mode.\n\t1. brightness:\tCalculates the colors by brightness adjustments based on the reference color.\n\t2. around:\tCalculates the colors randomly around the reference color.\n\tDefault: ".$config['mode']."\n";
-$help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place.\n\tDefault: ".$config['multiplicator']."\n";
-$help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 50.\n";
+$help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place, capped to 100.\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
 $help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
 $help.= "\n";
 
@@ -78,7 +86,7 @@ function colorPicker(array $paramColors): array {
 /**
  * hex2rgb function
  * 
- * Converts a hex code (3 or 6 digits) to RGB. All non-hexadecimal characters will be removed beforehand.
+ * Converts a hex code (3 or 6 digits, with or without a leading hash) to RGB.
  * 
  * @author    RundesBalli <webspam@rundesballi.com>
  * @copyright 2020 RundesBalli
@@ -93,27 +101,52 @@ function colorPicker(array $paramColors): array {
  * @return array|false The RGB array (keys: r, g, b, hex) or FALSE if the hex code is invalid.
  */
 function hex2rgb(string $hex): array|false {
-  if(preg_match("/^(?:(?:[0-9a-f]{2}){3}|(?:[0-9a-f]){3})$/i", preg_replace("/[^0-9a-f]/i", "", $hex), $result) === 1) {
-    if(strlen($result[0]) == 6) {
-      return array(
-        "r" => hexdec(substr($result[0], 0, 2)),
-        "g" => hexdec(substr($result[0], 2, 2)),
-        "b" => hexdec(substr($result[0], 4, 2)),
-        "hex" => $result[0]
-      );
-    } elseif(strlen($result[0]) == 3) {
-      return array(
-        "r" => hexdec(str_repeat(substr($result[0], 0, 1), 2)),
-        "g" => hexdec(str_repeat(substr($result[0], 1, 1), 2)),
-        "b" => hexdec(str_repeat(substr($result[0], 2, 1), 2)),
-        "hex" => $result[0]
-      );
-    } else  {
-      return FALSE;
-    }
-  } else {
+  if(preg_match("/^#?([0-9a-f]{6}|[0-9a-f]{3})$/iD", $hex, $result) !== 1) {
     return FALSE;
   }
+  $hex = $result[1];
+
+  /**
+   * In a 3 digit hex code each digit stands for two identical digits, e.g. "abc" is "aabbcc".
+   */
+  if(strlen($hex) == 3) {
+    $digits = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+  } else {
+    $digits = $hex;
+  }
+  return array(
+    "r" => hexdec(substr($digits, 0, 2)),
+    "g" => hexdec(substr($digits, 2, 2)),
+    "b" => hexdec(substr($digits, 4, 2)),
+    "hex" => $hex
+  );
+}
+
+/**
+ * readInt function
+ * 
+ * Reads an integer parameter from the user input.
+ * 
+ * @param array    $input   The user input ($_GET or CLI options).
+ * @param string   $key     The name of the parameter.
+ * @param int      $default Used if the value is missing, not numeric or below the minimum.
+ * @param int      $min     The lowest allowed value.
+ * @param int|null $max     Higher values will be capped to this value. NULL means no cap.
+ * 
+ * @return int The validated value.
+ */
+function readInt(array $input, string $key, int $default, int $min, ?int $max): int {
+  if(!isset($input[$key]) OR !is_numeric($input[$key])) {
+    return $default;
+  }
+  $value = intval($input[$key]);
+  if($value < $min) {
+    return $default;
+  }
+  if($max !== NULL AND $value > $max) {
+    return $max;
+  }
+  return $value;
 }
 
 /**
@@ -124,89 +157,36 @@ if(php_sapi_name() == 'cli') {
    * Script is called via CLI.
    */
   $verbose = 1;
+  $base64 = 0;
   echo $introText;
 
   /**
    * Read arguments provided by CLI script call.
    */
-  $options = getopt("hr:g:b:", array("help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"));
+  $input = getopt("hr:g:b:", array("help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"));
 
   /**
    * If the help is requested, show the help text and exit the script.
    */
-  if(isset($options['h']) OR isset($options['help'])) {
+  if(isset($input['h']) OR isset($input['help'])) {
     die($help);
   }
 
   /**
-   * Check the color calculation mode.
+   * In CLI the values aren't capped.
    */
-  if(!empty($options['mode'])) {
-    if($options['mode'] == "brightness") {
-      $config['mode'] = "brightness";
-    } elseif($options['mode'] == "around") {
-      $config['mode'] = "around";
-    }
-    // No else: If the provided mode is unknown, the default mode is used.
-  }
-
-  /**
-   * Check the parameters for the brightness mode.
-   */
-  if($config['mode'] == "brightness") {
-    if(!empty($options['multi'])) {
-      /**
-       * Check if the provided multiplicator is above 0.
-       */
-      $newMulti = round(floatval($options['multi']), 1);
-      if($newMulti > 0) {
-        $config['multiplicator'] = $newMulti;
-      }
-    }
-    if(!empty($options['steps'])) {
-      /**
-       * Check if the provided steps value is above 0.
-       */
-      $newSteps = intval($options['steps']);
-      if($newSteps > 0) {
-        $config['steps'] = $newSteps;
-      }
-    }
-  }
-
-  /**
-   * If a valid hex code is provided, use the hex code and ignore the RGB values.
-   * Otherwise use the RGB values. Missing or invalid values will be generated randomly.
-   */
-  if(!empty($options['hex'])) {
-    $hex = hex2rgb($options['hex']);
-    if($hex) {
-      $arg = colorPicker($hex);
-      $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
-    } else {
-      $arg = colorPicker($options);
-    }
-  } else {
-    $arg = colorPicker($options);
-  }
-
-  /**
-   * Check the image dimensions. In CLI these values aren't capped.
-   */
-  $config['tiles'] = ((isset($options['tiles']) AND is_numeric($options['tiles'])) ? intval($options['tiles']) : $config['tiles']);
-  $config['tileSize'] = ((isset($options['tileSize']) AND is_numeric($options['tileSize'])) ? intval($options['tileSize']) : $config['tileSize']);
-  $config['borderWidth'] = ((isset($options['borderWidth']) AND is_numeric($options['borderWidth'])) ? intval($options['borderWidth']) : $config['borderWidth']);
-  unset($options);
+  $max = array("tiles" => NULL, "tileSize" => NULL, "borderWidth" => NULL, "steps" => NULL);
 } else {
   /**
    * Script is called via browser.
    */
   $verbose = 0;
+  $input = $_GET;
 
   /**
    * If the help is requested, show the help text and exit the script.
    */
-  if(isset($_GET['h']) OR isset($_GET['help'])) {
+  if(isset($input['h']) OR isset($input['help'])) {
     header("Content-Type: text/plain");
     echo $introText;
     echo $help;
@@ -216,68 +196,57 @@ if(php_sapi_name() == 'cli') {
   }
 
   /**
-   * Check the color calculation mode.
-   */
-  if(!empty($_GET['mode'])) {
-    if($_GET['mode'] == "brightness") {
-      $config['mode'] = "brightness";
-    } elseif($_GET['mode'] == "around") {
-      $config['mode'] = "around";
-    }
-    // No else: If the provided mode is unknown, the default mode is used.
-  }
-
-  /**
-   * Check the parameters for the brightness mode.
-   */
-  if($config['mode'] == "brightness") {
-    if(!empty($_GET['multi'])) {
-      /**
-       * Check if the provided multiplicator is above 0.
-       */
-      $newMulti = round(floatval($_GET['multi']), 1);
-      if($newMulti > 0) {
-        $config['multiplicator'] = $newMulti;
-      }
-    }
-    if(!empty($_GET['steps'])) {
-      /**
-       * Check if the provided steps value is between 1 and 50.
-       */
-      $newSteps = intval($_GET['steps']);
-      if($newSteps > 0 AND $newSteps <= 50) {
-        $config['steps'] = $newSteps;
-      }
-    }
-  }
-
-  /**
-   * If a valid hex code is provided, use the hex code and ignore the RGB values.
-   * Otherwise use the RGB values. Missing or invalid values will be generated randomly.
-   */
-  if(!empty($_GET['hex'])) {
-    $hex = hex2rgb($_GET['hex']);
-    if($hex) {
-      $arg = colorPicker($hex);
-      $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
-    } else {
-      $arg = colorPicker($_GET);
-    }
-  } else {
-    $arg = colorPicker($_GET);
-  }
-
-  /**
-   * Check the image dimensions. Values outside of the allowed range will be ignored and the default is used.
-   */
-  $config['tiles'] = (((isset($_GET['tiles']) AND is_numeric($_GET['tiles'])) AND (intval($_GET['tiles']) > 0 AND intval($_GET['tiles']) <= 50)) ? intval($_GET['tiles']) : $config['tiles']);
-  $config['tileSize'] = (((isset($_GET['tileSize']) AND is_numeric($_GET['tileSize'])) AND (intval($_GET['tileSize']) > 0 AND intval($_GET['tileSize']) <= 20)) ? intval($_GET['tileSize']) : $config['tileSize']);
-  $config['borderWidth'] = (((isset($_GET['borderWidth']) AND is_numeric($_GET['borderWidth'])) AND (intval($_GET['borderWidth']) >= 0 AND intval($_GET['borderWidth']) <= 15)) ? intval($_GET['borderWidth']) : $config['borderWidth']);
-
-  /**
    * Check if the image should be returned as a base64 string in a JSON output.
    */
-  $base64 = (isset($_GET['base64']) ? 1 : 0);
+  $base64 = (isset($input['base64']) ? 1 : 0);
+
+  /**
+   * Outside of the CLI the values are capped.
+   */
+  $max = $config['max'];
+}
+
+/**
+ * Read the numeric parameters. Missing or invalid values will be replaced by the default values.
+ */
+$config['tiles'] = readInt($input, "tiles", $config['tiles'], 1, $max['tiles']);
+$config['tileSize'] = readInt($input, "tileSize", $config['tileSize'], 1, $max['tileSize']);
+$config['borderWidth'] = readInt($input, "borderWidth", $config['borderWidth'], 0, $max['borderWidth']);
+$config['steps'] = readInt($input, "steps", $config['steps'], 1, $max['steps']);
+
+/**
+ * Check the color calculation mode. If the provided mode is unknown, the default mode is used.
+ */
+if(isset($input['mode']) AND in_array($input['mode'], array("brightness", "around"), TRUE)) {
+  $config['mode'] = $input['mode'];
+}
+
+/**
+ * Check if the provided multiplicator is above 0. It is a percentage, therefore it is capped to 100.
+ */
+if(isset($input['multi']) AND is_numeric($input['multi'])) {
+  $newMulti = round(min(floatval($input['multi']), 100), 1);
+  if($newMulti > 0) {
+    $config['multiplicator'] = $newMulti;
+  }
+}
+
+/**
+ * Reference color
+ * 
+ * If a hex code is provided, the RGB values will be ignored. If the hex code is invalid, a random color will be generated.
+ * An empty hex code is treated as not provided, because forms also submit empty fields.
+ */
+if(isset($input['hex']) AND $input['hex'] !== "") {
+  $hex = (is_string($input['hex']) ? hex2rgb($input['hex']) : FALSE);
+  if($hex) {
+    $arg = colorPicker($hex);
+    $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+  } else {
+    $arg = colorPicker(array());
+  }
+} else {
+  $arg = colorPicker($input);
 }
 
 /**
