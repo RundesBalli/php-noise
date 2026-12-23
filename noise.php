@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 
 /**
  * Configuration
@@ -67,7 +67,7 @@ $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\t
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
 $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
-$help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin']." to ".$config['multiplicatorMax'].". Higher values are capped to ".$config['multiplicatorMax'].".\n\tMore decimal places are rounded. The decimal separator can be a point or a comma.\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--multi <value>\n\tFactor which increases or decreases the brightness spacing between the colors.\n\tAllowed values are floating point numbers with one decimal place from ".$config['multiplicatorMin'].' to '.$config['multiplicatorMax'].'. Higher values are capped to '.$config['multiplicatorMax'].".\n\tMore decimal places are rounded. The decimal separator can be a point or a comma.\n\tDefault: ".$config['multiplicator']."\n";
 $help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
 $help.= "\n";
 
