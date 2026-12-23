@@ -9,25 +9,31 @@
 <img src="/examples/noise_4.png?raw=true"> 
 <img src="/examples/noise_5.png?raw=true">
 </p>
-<p align="center">
-<img src="/examples/noise_11.png?raw=true"> 
-<img src="/examples/noise_22.png?raw=true"> 
-<img src="/examples/noise_33.png?raw=true"> 
-<img src="/examples/noise_44.png?raw=true"> 
-<img src="/examples/noise_55.png?raw=true">
-</p>
 
 ## :wrench: Requirements
-`php-gd` is required for this script to work.  
-You can install it with:  
+PHP 8.0 or higher and `php-gd` are required for this script to work.  
+You can install `php-gd` with:  
 ```
 sudo apt install php-gd
 ```
-Create a directory `mkdir images` and `chmod 0777 ./images/` it.
+In CLI mode the images are saved in the directory `images` next to the script. It will be created automatically.
 
 ## :computer: Platform
 You can either use this script via CLI or in the Browser.  
-The Browser script has several high-caps to prevent too big values.  
+In the browser some values are capped, to prevent too big images.  
+
+- **CLI:** The image is saved as a PNG file in the directory `images`.
+- **Browser:** The image is returned as a base64 string in a JSON output, which can be used directly as image source:
+
+```json
+{"base64":"data:image\/png;base64,iVBORw0KGgo..."}
+```
+
+### :rotating_light: Exit codes (CLI)
+- `0`: Everything is ok.
+- `1`: The directory `images` could not be created.
+- `2`: The image could not be saved.
+- `3`: The image could not be created, because it is too big.
 
 ### :clipboard: Parameters
 $`php noise.php --help` and $`php noise.php -h`, and `./noise.php?help` in the browser will show all possible parameters.  
@@ -39,7 +45,8 @@ All parameters are optional. A script call in the browser requires passing param
 --hex <value>
 	Color HEX Code
 	Possible values: #000000-#FFFFFF
-	The hash (#) must not be provided. If the parameter is provided, the -r -g -b parameters will be ignored.
+	The leading hash (#) is optional. In CLI it has to be quoted, in a browser it has to be encoded as %23.
+	If the parameter is provided, the -r -g -b parameters will be ignored.
 	If the Hex-Code is invalid, a random color will be generated.
 -r <value>, -g <value>, -b <value>
 	Red, green, blue
@@ -48,25 +55,22 @@ All parameters are optional. A script call in the browser requires passing param
 	If the --hex parameter is provided, all three of these parameters will be ignored.
 --tiles <value>
 	Number of tiles per row and column.
-	The image is square, therefore it hast $tiles x $tiles tiles.
+	The image is square, therefore it has $tiles x $tiles tiles.
 	Default: 50
-	In CLI this value isn't capped. Outside of the CLI its capped to 50.
+	In CLI this value isn't capped. Outside of the CLI it's capped to 50.
 --tileSize <value>
 	Width and height of one tile in pixels.
 	Default: 7
-	In CLI this value isn't capped. Outside of the CLI its capped to 20.
---borderWidth <value>
-	Width of the grid which is drawed between tiles in pixels.
-	Default: 0
-	In CLI this value isn't capped. Outside of the CLI its capped to 15.
---mode <value>
-	Color calculation mode.
-	1. brightness:	Calculates the colors by brightness adjustments based on the reference color.
-	2. around:	Calculates the colors randomly around the reference color.
-	Default: brightness
---json
-	Saves the image and returns a JSON-String with the filename.
-	Only via GET in browsermode.
+	In CLI this value isn't capped. Outside of the CLI it's capped to 20.
+--multi <value>
+	Factor which increases or decreases the brightness spacing between the colors.
+	Allowed values are floating point numbers with one decimal place from 0.1 to 20. Higher values are capped to 20.
+	More decimal places are rounded. The decimal separator can be a point or a comma.
+	Default: 1.5
+--steps <value>
+	Increases or decreases the number of possible colors above and below the reference color.
+	Default: 5
+	In CLI this value isn't capped. Outside of the CLI it's capped to 50.
 ```
 
 ## :bookmark_tabs: Examples
