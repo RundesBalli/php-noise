@@ -9,13 +9,6 @@
 <img src="/examples/noise_4.png?raw=true"> 
 <img src="/examples/noise_5.png?raw=true">
 </p>
-<p align="center">
-<img src="/examples/noise_11.png?raw=true"> 
-<img src="/examples/noise_22.png?raw=true"> 
-<img src="/examples/noise_33.png?raw=true"> 
-<img src="/examples/noise_44.png?raw=true"> 
-<img src="/examples/noise_55.png?raw=true">
-</p>
 
 ## :wrench: Requirements
 PHP 8.0 or higher and `php-gd` are required for this script to work.  
@@ -55,11 +48,6 @@ All parameters are optional. A script call in the browser requires passing param
 	Width and height of one tile in pixels.
 	Default: 7
 	In CLI this value isn't capped. Outside of the CLI its capped to 20.
---mode <value>
-	Color calculation mode.
-	1. brightness:	Calculates the colors by brightness adjustments based on the reference color.
-	2. around:	Calculates the colors randomly around the reference color.
-	Default: brightness
 --json
 	Saves the image and returns a JSON-String with the filename.
 	Only via GET in browsermode.

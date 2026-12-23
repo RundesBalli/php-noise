@@ -12,7 +12,7 @@
 /**
  * Version number
  */
-const VERSION = '1.2.7';
+const VERSION = '1.3.0';
 
 /**
  * Configuration
@@ -22,9 +22,8 @@ const VERSION = '1.2.7';
 $config = [
   'tiles' => 50,          // Number of tiles per row and column. The image is square.
   'tileSize' => 7,        // Width and height of one tile in pixels.
-  'mode' => 'brightness', // Color calculation mode: "brightness" or "around".
-  'multiplicator' => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
-  'steps' => 5,           // Number of colors below and above the reference color. Only used in brightness mode.
+  'multiplicator' => 1.5, // Percentage spacing between the colors.
+  'steps' => 5,           // Number of colors below and above the reference color.
 
   // Maximum values outside of the CLI, to prevent too big images. Higher values will be capped to these values.
   'max' => [
@@ -61,9 +60,8 @@ $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\t
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
 $help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tiles'].".\n";
 $help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['tileSize'].".\n";
-$help.= "--mode <value>\n\tColor calculation mode.\n\t1. brightness:\tCalculates the colors by brightness adjustments based on the reference color.\n\t2. around:\tCalculates the colors randomly around the reference color.\n\tDefault: ".$config['mode']."\n";
-$help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place, capped to 100.\n\tDefault: ".$config['multiplicator']."\n";
-$help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
+$help.= "--multi <value>\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place, capped to 100.\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--steps <value>\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to ".$config['max']['steps'].".\n";
 $help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
 $help.= "\n";
 
@@ -164,7 +162,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * Read arguments provided by CLI script call.
    */
-  $input = getopt('hr:g:b:', ['help', 'tiles:', 'tileSize:', 'mode:', 'hex:', 'multi:', 'steps:']);
+  $input = getopt('hr:g:b:', ['help', 'tiles:', 'tileSize:', 'hex:', 'multi:', 'steps:']);
 
   /**
    * If the help is requested, show the help text and exit the script.
@@ -215,13 +213,6 @@ $config['tileSize'] = readInt($input, 'tileSize', $config['tileSize'], 1, $max['
 $config['steps'] = readInt($input, 'steps', $config['steps'], 1, $max['steps']);
 
 /**
- * Check the color calculation mode. If the provided mode is unknown, the default mode is used.
- */
-if(isset($input['mode']) AND in_array($input['mode'], ['brightness', 'around'], TRUE)) {
-  $config['mode'] = $input['mode'];
-}
-
-/**
  * Check if the provided multiplicator is above 0. It is a percentage, therefore it is capped to 100.
  */
 if(isset($input['multi']) AND is_numeric($input['multi'])) {
@@ -241,7 +232,7 @@ if(isset($input['hex']) AND $input['hex'] !== '') {
   $hex = (is_string($input['hex']) ? hex2rgb($input['hex']) : FALSE);
   if($hex) {
     $arg = colorPicker($hex);
-    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
+    $filename = 'noise_hex-'.$hex['hex'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
   } else {
     $arg = colorPicker([]);
   }
@@ -256,135 +247,73 @@ $x = $config['tiles']*$config['tileSize'];
 $y = $x;
 
 /**
- * Color calculation mode
+ * Color calculation
+ * 
+ * Calculates the colors by brightness adjustments based on the reference color.
  */
-if($config['mode'] == 'around') {
-  /**
-   * "around" mode
-   * 
-   * Calculates the colors randomly around the reference color.
-   * Every color channel gets a range of 20 possible values around the reference value.
-   * If the range would exceed the minimum (0) or maximum (255), the lowest or highest 20 values will be used instead.
-   */
-  if($verbose == 1) {
-    echo "Selected/generated colors (min|max):\n";
-  }
-  $color = [];
-  foreach($arg AS $key => $val) {
-    if($verbose == 1) {
-      echo strtoupper($key).': '.$val.' ';
-    }
-    if($val < 10) {
-      $color[$key]['min'] = 0;
-      $color[$key]['max'] = 19;
-    } elseif($val > 245) {
-      $color[$key]['min'] = 236;
-      $color[$key]['max'] = 255;
-    } else {
-      /**
-       * The reference value is not exactly in the middle of a range of 20 values. Therefore it is chosen
-       * randomly whether the range has one more value below or above the reference value.
-       */
-      if(random_int(0, 1)) {
-        $color[$key]['min'] = $val-9;
-        $color[$key]['max'] = $val+10;
-      } else {
-        $color[$key]['min'] = $val-10;
-        $color[$key]['max'] = $val+9;
-      }
-    }
-    if($verbose == 1) {
-      echo '('.$color[$key]['min'].'|'.$color[$key]['max'].")\n";
-    }
-  }
-  if($verbose == 1) {
-    echo "\n";
-  }
 
-  /**
-   * Generate all possible colors. These are 20 x 20 x 20 = 8000 combinations.
-   */
-  $colors = [];
-  for($i = $color['r']['min']; $i <= $color['r']['max']; $i++) {
-    for($j = $color['g']['min']; $j <= $color['g']['max']; $j++) {
-      for($k = $color['b']['min']; $k <= $color['b']['max']; $k++) {
-        $colors[] = [$i, $j, $k];
-      }
-    }
+/**
+ * Reference color, selected by the user or generated randomly.
+ */
+$r = $arg['r'];
+$g = $arg['g'];
+$b = $arg['b'];
+if($verbose == 1) {
+  echo "Reference color:\nR: ".$r."\nG: ".$g."\nB: ".$b."\n\n";
+}
+
+$colors = [];
+
+/**
+ * Generate the darker color shades below the reference color.
+ */
+for($i=$config['steps'];$i>=1;$i--) {
+  $r1 = round($r-($r/100*($i*$config['multiplicator'])), 0);
+  if($r1 < 0) {
+    $r1 = 0;
   }
-  if($verbose == 1) {
-    echo 'Possible colors generated: '.count($colors)."\n\n";
+  $g1 = round($g-($g/100*($i*$config['multiplicator'])), 0);
+  if($g1 < 0) {
+    $g1 = 0;
   }
-} else {
-  /**
-   * "brightness" mode
-   * 
-   * Calculates the colors by brightness adjustments based on the reference color.
-   */
-
-  /**
-   * Reference color, selected by the user or generated randomly.
-   */
-  $r = $arg['r'];
-  $g = $arg['g'];
-  $b = $arg['b'];
-  if($verbose == 1) {
-    echo "Reference color:\nR: ".$r."\nG: ".$g."\nB: ".$b."\n\n";
+  $b1 = round($b-($b/100*($i*$config['multiplicator'])), 0);
+  if($b1 < 0) {
+    $b1 = 0;
   }
+  $colors[] = [$r1, $g1, $b1];
+}
 
-  $colors = [];
+/**
+ * Add the reference color itself.
+ */
+$colors[] = [$r, $g, $b];
 
-  /**
-   * Generate the darker color shades below the reference color.
-   */
-  for($i=$config['steps'];$i>=1;$i--) {
-    $r1 = round($r-($r/100*($i*$config['multiplicator'])), 0);
-    if($r1 < 0) {
-      $r1 = 0;
-    }
-    $g1 = round($g-($g/100*($i*$config['multiplicator'])), 0);
-    if($g1 < 0) {
-      $g1 = 0;
-    }
-    $b1 = round($b-($b/100*($i*$config['multiplicator'])), 0);
-    if($b1 < 0) {
-      $b1 = 0;
-    }
-    $colors[] = [$r1, $g1, $b1];
+/**
+ * Generate the brighter color shades above the reference color.
+ */
+for($i=1;$i<=$config['steps'];$i++) {
+  $r1 = round($r+($r/100*($i*$config['multiplicator'])), 0);
+  if($r1 > 255) {
+    $r1 = 255;
   }
-
-  /**
-   * Add the reference color itself.
-   */
-  $colors[] = [$r, $g, $b];
-
-  /**
-   * Generate the brighter color shades above the reference color.
-   */
-  for($i=1;$i<=$config['steps'];$i++) {
-    $r1 = round($r+($r/100*($i*$config['multiplicator'])), 0);
-    if($r1 > 255) {
-      $r1 = 255;
-    }
-    $g1 = round($g+($g/100*($i*$config['multiplicator'])), 0);
-    if($g1 > 255) {
-      $g1 = 255;
-    }
-    $b1 = round($b+($b/100*($i*$config['multiplicator'])), 0);
-    if($b1 > 255) {
-      $b1 = 255;
-    }
-    $colors[] = [$r1,$g1,$b1];
+  $g1 = round($g+($g/100*($i*$config['multiplicator'])), 0);
+  if($g1 > 255) {
+    $g1 = 255;
   }
-
-  /**
-   * Due to rounding, there can be duplicate colors in the array, especially with dark colors. These are removed here.
-   */
-  $colors = array_unique($colors, SORT_REGULAR);
-
-  if($verbose == 1) {
-    echo 'Possible colors generated: '.count($colors)."\n\n";
+  $b1 = round($b+($b/100*($i*$config['multiplicator'])), 0);
+  if($b1 > 255) {
+    $b1 = 255;
   }
+  $colors[] = [$r1,$g1,$b1];
+}
+
+/**
+ * Due to rounding, there can be duplicate colors in the array, especially with dark colors. These are removed here.
+ */
+$colors = array_unique($colors, SORT_REGULAR);
+
+if($verbose == 1) {
+  echo 'Possible colors generated: '.count($colors)."\n\n";
 }
 
 /**
@@ -415,7 +344,7 @@ if(empty($filename)) {
   /**
    * If a valid hex code is provided, the filename has already been generated above.
    */
-  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-m'.($config['mode'] == 'around' ? 'A' : 'B-mu'.$config['multiplicator'].'-st'.$config['steps']).'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
+  $filename = 'noise_r'.$arg['r'].'-g'.$arg['g'].'-b'.$arg['b'].'-t'.$config['tiles'].'-tS'.$config['tileSize'].'-mu'.$config['multiplicator'].'-st'.$config['steps'].'_'.md5(date('Y-m-d_H-i-s').microtime()).'.png';
 }
 if($verbose == 1) {
   imagePNG($im, './images/'.$filename);
