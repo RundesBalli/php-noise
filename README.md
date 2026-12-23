@@ -18,8 +18,8 @@
 </p>
 
 ## :wrench: Requirements
-`php-gd` is required for this script to work.  
-You can install it with:  
+PHP 8.0 or higher and `php-gd` are required for this script to work.  
+You can install `php-gd` with:  
 ```
 sudo apt install php-gd
 ```
