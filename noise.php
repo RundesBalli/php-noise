@@ -6,7 +6,7 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2.2
+ * @version   1.2.3
  * @see       https://github.com/RundesBalli/php-noise
  */
 
@@ -45,7 +45,7 @@ $introText = "       __
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
 // ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
-$introText.= "PHP noise image generator v1.2.2\n\n";
+$introText.= "PHP noise image generator v1.2.3\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
@@ -76,7 +76,7 @@ $help.= "\n";
  * @return array The validated or randomly generated colors, with the keys r, g and b.
  */
 function colorPicker(array $paramColors): array {
-  $arg = array();
+  $arg = [];
   $arg['r'] = (((isset($paramColors['r']) AND is_numeric($paramColors['r'])) AND (intval($paramColors['r']) >= 0 AND intval($paramColors['r']) <= 255)) ? intval($paramColors['r']) : random_int(0, 255));
   $arg['g'] = (((isset($paramColors['g']) AND is_numeric($paramColors['g'])) AND (intval($paramColors['g']) >= 0 AND intval($paramColors['g']) <= 255)) ? intval($paramColors['g']) : random_int(0, 255));
   $arg['b'] = (((isset($paramColors['b']) AND is_numeric($paramColors['b'])) AND (intval($paramColors['b']) >= 0 AND intval($paramColors['b']) <= 255)) ? intval($paramColors['b']) : random_int(0, 255));
@@ -114,12 +114,12 @@ function hex2rgb(string $hex): array|false {
   } else {
     $digits = $hex;
   }
-  return array(
+  return [
     "r" => hexdec(substr($digits, 0, 2)),
     "g" => hexdec(substr($digits, 2, 2)),
     "b" => hexdec(substr($digits, 4, 2)),
     "hex" => $hex
-  );
+  ];
 }
 
 /**
@@ -163,7 +163,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * Read arguments provided by CLI script call.
    */
-  $input = getopt("hr:g:b:", array("help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"));
+  $input = getopt("hr:g:b:", ["help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"]);
 
   /**
    * If the help is requested, show the help text and exit the script.
@@ -175,7 +175,7 @@ if(php_sapi_name() == 'cli') {
   /**
    * In CLI the values aren't capped.
    */
-  $max = array("tiles" => NULL, "tileSize" => NULL, "borderWidth" => NULL, "steps" => NULL);
+  $max = ["tiles" => NULL, "tileSize" => NULL, "borderWidth" => NULL, "steps" => NULL];
 } else {
   /**
    * Script is called via browser.
@@ -217,7 +217,7 @@ $config['steps'] = readInt($input, "steps", $config['steps'], 1, $max['steps']);
 /**
  * Check the color calculation mode. If the provided mode is unknown, the default mode is used.
  */
-if(isset($input['mode']) AND in_array($input['mode'], array("brightness", "around"), TRUE)) {
+if(isset($input['mode']) AND in_array($input['mode'], ["brightness", "around"], TRUE)) {
   $config['mode'] = $input['mode'];
 }
 
@@ -243,7 +243,7 @@ if(isset($input['hex']) AND $input['hex'] !== "") {
     $arg = colorPicker($hex);
     $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
   } else {
-    $arg = colorPicker(array());
+    $arg = colorPicker([]);
   }
 } else {
   $arg = colorPicker($input);
@@ -271,7 +271,7 @@ if($config['mode'] == "around") {
   if($verbose == 1) {
     echo "Selected/generated colors (min|max):\n";
   }
-  $color = array();
+  $color = [];
   foreach($arg AS $key => $val) {
     if($verbose == 1) {
       echo strtoupper($key).": ".$val." ";
@@ -306,7 +306,7 @@ if($config['mode'] == "around") {
   /**
    * Generate all possible colors. These are 20 x 20 x 20 = 8000 combinations.
    */
-  $colors = array();
+  $colors = [];
   for($i = $color['r']['min']; $i <= $color['r']['max']; $i++) {
     for($j = $color['g']['min']; $j <= $color['g']['max']; $j++) {
       for($k = $color['b']['min']; $k <= $color['b']['max']; $k++) {
@@ -324,7 +324,7 @@ if($config['mode'] == "around") {
   if($verbose == 1) {
     echo "Generated border color:\n";
   }
-  $borderColor = array();
+  $borderColor = [];
   foreach($color AS $key => $val) {
     $borderColor[$key] = random_int($val['min'], $val['max']);
     if($verbose == 1) {
@@ -361,7 +361,7 @@ if($config['mode'] == "around") {
     echo "Reference color:\nR: ".$r."\nG: ".$g."\nB: ".$b."\n\n";
   }
 
-  $colors = array();
+  $colors = [];
 
   /**
    * Generate the darker color shades below the reference color.
