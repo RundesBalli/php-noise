@@ -6,22 +6,26 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2
+ * @version   1.2.1
  * @see       https://github.com/RundesBalli/php-noise
  */
 
 /**
- * Default configuration
+ * Configuration
+ * 
+ * These are the default values. They will be overwritten by valid parameters provided by the user.
  */
-$tiles = 50;          // $tiles x $tiles tiles
-$tileSize = 7;        // Pixels per tile
-$borderWidth = 0;     // Width of the grid between tiles
-$mode = "brightness"; // Color calculation mode: brightness, around
-$multiplicator = 1.5; // Multiplicator for calculation in brightness mode
-$steps = 5;           // Number of colors above and below the reference color in brightness mode
+$config = array(
+  "tiles" => 50,          // Number of tiles per row and column. The image is square.
+  "tileSize" => 7,        // Width and height of one tile in pixels.
+  "borderWidth" => 0,     // Width of the grid between the tiles in pixels. 0 = no grid.
+  "mode" => "brightness", // Color calculation mode: "brightness" or "around".
+  "multiplicator" => 1.5, // Percentage spacing between the colors. Only used in brightness mode.
+  "steps" => 5            // Number of colors below and above the reference color. Only used in brightness mode.
+);
 
 /**
- * Into text
+ * Intro text
  */
 $introText = "       __                                                             
       /\\ \\                                       __                   
@@ -32,8 +36,8 @@ $introText = "       __
   \\ \\ \\/  \\/_/\\/_/\\ \\ \\/           \\/_/\\/_/\\/___/  \\/_/\\/___/  \\/____/
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
-// http://www.network-science.de/ascii/ Font: larry3d
-$introText.= "PHP noise image generator v1.2\n\n";
+// ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
+$introText.= "PHP noise image generator v1.2.1\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
@@ -45,23 +49,25 @@ $help.= "All parameters are optional.\n";
 $help.= "-h, --help\n\tShows this help text and exits the script.\n";
 $help.= "--hex <value>\n\tColor HEX Code\n\tPossible values: #000000-#FFFFFF\n\tThe hash (#) must not be provided. If the parameter is provided, the -r -g -b parameters will be ignored.\n\tIf the Hex-Code is invalid, a random color will be generated.\n";
 $help.= "-r <value>, -g <value>, -b <value>\n\tRed, green, blue\n\tPossible values: 0-255\n\tIf one of the parameters is invalid or not provided, it will be generated randomly.\n\tIf the --hex parameter is provided, all three of these parameters will be ignored.\n";
-$help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it hast \$tiles x \$tiles tiles.\n\tDefault: ".$tiles."\n\tIn CLI this value isn't capped. Outside of the CLI its capped to 50.\n";
-$help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$tileSize."\n\tIn CLI this value isn't capped. Outside of the CLI its capped to 20.\n";
-$help.= "--borderWidth <value>\n\tWidth of the grid which is drawed between tiles in pixels.\n\tDefault: ".$borderWidth."\n\tIn CLI this value isn't capped. Outside of the CLI its capped to 15.\n";
-$help.= "--mode <value>\n\tColor calculation mode.\n\t1. brightness:\tCalculates the colors by brightness adjustments based on the reference color.\n\t2. around:\tCalculates the colors randomly around the reference color.\n\tDefault: ".$mode."\n";
-$help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place.\n\tDefault: ".$multiplicator."\n";
-$help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$steps."\n\tIn CLI this value isn't capped. Outside of the CLI its capped to 50.\n";
+$help.= "--tiles <value>\n\tNumber of tiles per row and column.\n\tThe image is square, therefore it has \$tiles x \$tiles tiles.\n\tDefault: ".$config['tiles']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 50.\n";
+$help.= "--tileSize <value>\n\tWidth and height of one tile in pixels.\n\tDefault: ".$config['tileSize']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 20.\n";
+$help.= "--borderWidth <value>\n\tWidth of the grid which is drawn between the tiles in pixels.\n\tDefault: ".$config['borderWidth']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 15.\n";
+$help.= "--mode <value>\n\tColor calculation mode.\n\t1. brightness:\tCalculates the colors by brightness adjustments based on the reference color.\n\t2. around:\tCalculates the colors randomly around the reference color.\n\tDefault: ".$config['mode']."\n";
+$help.= "--multi <value> (only in brightness mode)\n\tIncreases or decreases the percentage spacing between colors.\n\tAllowed values are positive floating point numbers with one decimal place.\n\tDefault: ".$config['multiplicator']."\n";
+$help.= "--steps <value> (only in brightness mode)\n\tIncreases or decreases the number of possible colors above and below the reference color.\n\tDefault: ".$config['steps']."\n\tIn CLI this value isn't capped. Outside of the CLI it's capped to 50.\n";
 $help.= "--base64\n\tExports the base64 string of the image in a JSON output.";
 $help.= "\n";
 
 /**
  * colorPicker function
  * 
- * @param  array The provided $paramColors from the user.
+ * Validates the provided RGB values. Each missing or invalid value will be replaced by a random value.
  * 
- * @return array The validated or randomly generated colors.
+ * @param array $paramColors The colors provided by the user, with the keys r, g and b.
+ * 
+ * @return array The validated or randomly generated colors, with the keys r, g and b.
  */
-function colorPicker(array $paramColors = array()) {
+function colorPicker(array $paramColors): array {
   $arg = array();
   $arg['r'] = (((isset($paramColors['r']) AND is_numeric($paramColors['r'])) AND (intval($paramColors['r']) >= 0 AND intval($paramColors['r']) <= 255)) ? intval($paramColors['r']) : random_int(0, 255));
   $arg['g'] = (((isset($paramColors['g']) AND is_numeric($paramColors['g'])) AND (intval($paramColors['g']) >= 0 AND intval($paramColors['g']) <= 255)) ? intval($paramColors['g']) : random_int(0, 255));
@@ -72,7 +78,7 @@ function colorPicker(array $paramColors = array()) {
 /**
  * hex2rgb function
  * 
- * Calculates a hex code (3 or 6 digit) to RGB.
+ * Converts a hex code (3 or 6 digits) to RGB. All non-hexadecimal characters will be removed beforehand.
  * 
  * @author    RundesBalli <webspam@rundesballi.com>
  * @copyright 2020 RundesBalli
@@ -82,11 +88,11 @@ function colorPicker(array $paramColors = array()) {
  * @see       https://www.php.net/manual/en/function.hexdec.php#99478
  * @see       https://stackoverflow.com/questions/1636350/how-to-identify-a-given-string-is-hex-color-format/1637260#1637260
  * 
- * @param string $hex The hex string to be calculated.
+ * @param string $hex The hex string to be converted.
  * 
- * @return array or boolean The RGB array or false.
+ * @return array|false The RGB array (keys: r, g, b, hex) or FALSE if the hex code is invalid.
  */
-function hex2rgb($hex) {
+function hex2rgb(string $hex): array|false {
   if(preg_match("/^(?:(?:[0-9a-f]{2}){3}|(?:[0-9a-f]){3})$/i", preg_replace("/[^0-9a-f]/i", "", $hex), $result) === 1) {
     if(strlen($result[0]) == 6) {
       return array(
@@ -126,35 +132,35 @@ if(php_sapi_name() == 'cli') {
   $options = getopt("hr:g:b:", array("help", "tiles:", "tileSize:", "borderWidth:", "mode:", "hex:", "multi:", "steps:"));
 
   /**
-   * If help is called, show help text and exit script.
+   * If the help is requested, show the help text and exit the script.
    */
   if(isset($options['h']) OR isset($options['help'])) {
     die($help);
   }
 
   /**
-   * Checks the color calculation mode
+   * Check the color calculation mode.
    */
   if(!empty($options['mode'])) {
     if($options['mode'] == "brightness") {
-      $mode = "brightness";
+      $config['mode'] = "brightness";
     } elseif($options['mode'] == "around") {
-      $mode = "around";
+      $config['mode'] = "around";
     }
-    // No else: Mode is set by default options.
+    // No else: If the provided mode is unknown, the default mode is used.
   }
 
   /**
-   * Check parameters for brightness mode.
+   * Check the parameters for the brightness mode.
    */
-  if($mode == "brightness") {
+  if($config['mode'] == "brightness") {
     if(!empty($options['multi'])) {
       /**
        * Check if the provided multiplicator is above 0.
        */
       $newMulti = round(floatval($options['multi']), 1);
       if($newMulti > 0) {
-        $multiplicator = $newMulti;
+        $config['multiplicator'] = $newMulti;
       }
     }
     if(!empty($options['steps'])) {
@@ -163,19 +169,20 @@ if(php_sapi_name() == 'cli') {
        */
       $newSteps = intval($options['steps']);
       if($newSteps > 0) {
-        $steps = $newSteps;
+        $config['steps'] = $newSteps;
       }
     }
   }
 
   /**
-   * If a hex code is provided, use the hex code and ignore the rgb values.
+   * If a valid hex code is provided, use the hex code and ignore the RGB values.
+   * Otherwise use the RGB values. Missing or invalid values will be generated randomly.
    */
   if(!empty($options['hex'])) {
     $hex = hex2rgb($options['hex']);
     if($hex) {
       $arg = colorPicker($hex);
-      $filename = "noise_hex-".$hex['hex']."-t".$tiles."-tS".$tileSize."-bW".$borderWidth."-m".($mode == "around" ? "A" : "B-mu".$multiplicator."-st".$steps)."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+      $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
     } else {
       $arg = colorPicker($options);
     }
@@ -183,15 +190,22 @@ if(php_sapi_name() == 'cli') {
     $arg = colorPicker($options);
   }
 
-  $tiles = ((isset($options['tiles']) AND is_numeric($options['tiles'])) ? intval($options['tiles']) : $tiles);
-  $tileSize = ((isset($options['tileSize']) AND is_numeric($options['tileSize'])) ? intval($options['tileSize']) : $tileSize);
-  $borderWidth = ((isset($options['borderWidth']) AND is_numeric($options['borderWidth'])) ? intval($options['borderWidth']) : $borderWidth);
+  /**
+   * Check the image dimensions. In CLI these values aren't capped.
+   */
+  $config['tiles'] = ((isset($options['tiles']) AND is_numeric($options['tiles'])) ? intval($options['tiles']) : $config['tiles']);
+  $config['tileSize'] = ((isset($options['tileSize']) AND is_numeric($options['tileSize'])) ? intval($options['tileSize']) : $config['tileSize']);
+  $config['borderWidth'] = ((isset($options['borderWidth']) AND is_numeric($options['borderWidth'])) ? intval($options['borderWidth']) : $config['borderWidth']);
   unset($options);
 } else {
   /**
    * Script is called via browser.
    */
   $verbose = 0;
+
+  /**
+   * If the help is requested, show the help text and exit the script.
+   */
   if(isset($_GET['h']) OR isset($_GET['help'])) {
     header("Content-Type: text/plain");
     echo $introText;
@@ -202,49 +216,50 @@ if(php_sapi_name() == 'cli') {
   }
 
   /**
-   * Checks the color calculation mode
+   * Check the color calculation mode.
    */
   if(!empty($_GET['mode'])) {
     if($_GET['mode'] == "brightness") {
-      $mode = "brightness";
+      $config['mode'] = "brightness";
     } elseif($_GET['mode'] == "around") {
-      $mode = "around";
+      $config['mode'] = "around";
     }
-    // No else: Mode is set by default options.
+    // No else: If the provided mode is unknown, the default mode is used.
   }
 
   /**
-   * Check parameters for brightness mode.
+   * Check the parameters for the brightness mode.
    */
-  if($mode == "brightness") {
+  if($config['mode'] == "brightness") {
     if(!empty($_GET['multi'])) {
       /**
        * Check if the provided multiplicator is above 0.
        */
       $newMulti = round(floatval($_GET['multi']), 1);
       if($newMulti > 0) {
-        $multiplicator = $newMulti;
+        $config['multiplicator'] = $newMulti;
       }
     }
     if(!empty($_GET['steps'])) {
       /**
-       * Check if the provided steps value is above 0 and below or equal to 50.
+       * Check if the provided steps value is between 1 and 50.
        */
       $newSteps = intval($_GET['steps']);
       if($newSteps > 0 AND $newSteps <= 50) {
-        $steps = $newSteps;
+        $config['steps'] = $newSteps;
       }
     }
   }
 
   /**
-   * If a hex code is provided, use the hex code and ignore the rgb values.
+   * If a valid hex code is provided, use the hex code and ignore the RGB values.
+   * Otherwise use the RGB values. Missing or invalid values will be generated randomly.
    */
   if(!empty($_GET['hex'])) {
     $hex = hex2rgb($_GET['hex']);
     if($hex) {
       $arg = colorPicker($hex);
-      $filename = "noise_hex-".$hex['hex']."-t".$tiles."-tS".$tileSize."-bW".$borderWidth."-m".($mode == "around" ? "A" : "B-mu".$multiplicator."-st".$steps)."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+      $filename = "noise_hex-".$hex['hex']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
     } else {
       $arg = colorPicker($_GET);
     }
@@ -252,28 +267,37 @@ if(php_sapi_name() == 'cli') {
     $arg = colorPicker($_GET);
   }
 
-  $tiles = (((isset($_GET['tiles']) AND is_numeric($_GET['tiles'])) AND (intval($_GET['tiles']) > 0 AND intval($_GET['tiles']) <= 50)) ? intval($_GET['tiles']) : $tiles);
-  $tileSize = (((isset($_GET['tileSize']) AND is_numeric($_GET['tileSize'])) AND (intval($_GET['tileSize']) > 0 AND intval($_GET['tileSize']) <= 20)) ? intval($_GET['tileSize']) : $tileSize);
-  $borderWidth = (((isset($_GET['borderWidth']) AND is_numeric($_GET['borderWidth'])) AND (intval($_GET['borderWidth']) >= 0 AND intval($_GET['borderWidth']) <= 15)) ? intval($_GET['borderWidth']) : $borderWidth);
+  /**
+   * Check the image dimensions. Values outside of the allowed range will be ignored and the default is used.
+   */
+  $config['tiles'] = (((isset($_GET['tiles']) AND is_numeric($_GET['tiles'])) AND (intval($_GET['tiles']) > 0 AND intval($_GET['tiles']) <= 50)) ? intval($_GET['tiles']) : $config['tiles']);
+  $config['tileSize'] = (((isset($_GET['tileSize']) AND is_numeric($_GET['tileSize'])) AND (intval($_GET['tileSize']) > 0 AND intval($_GET['tileSize']) <= 20)) ? intval($_GET['tileSize']) : $config['tileSize']);
+  $config['borderWidth'] = (((isset($_GET['borderWidth']) AND is_numeric($_GET['borderWidth'])) AND (intval($_GET['borderWidth']) >= 0 AND intval($_GET['borderWidth']) <= 15)) ? intval($_GET['borderWidth']) : $config['borderWidth']);
+
+  /**
+   * Check if the image should be returned as a base64 string in a JSON output.
+   */
   $base64 = (isset($_GET['base64']) ? 1 : 0);
 }
 
 /**
- * Image parameters
+ * Image dimensions in pixels
+ * 
+ * Every tile has a border on its right and bottom side, so the image can be repeated seamlessly as a background.
  */
-$x = ($tiles*$tileSize)+($tiles*$borderWidth);
+$x = ($config['tiles']*$config['tileSize'])+($config['tiles']*$config['borderWidth']);
 $y = $x;
 
 /**
  * Color calculation mode
  */
-if($mode == "around") {
+if($config['mode'] == "around") {
   /**
    * "around" mode
    * 
    * Calculates the colors randomly around the reference color.
-   * Every color should have 20 possible values around the provided parameter value.
-   * If the value exceeds the minimum (0) or maximum (255), it will be set to the immediate maximum or minimum value instead.
+   * Every color channel gets a range of 20 possible values around the reference value.
+   * If the range would exceed the minimum (0) or maximum (255), the lowest or highest 20 values will be used instead.
    */
   if($verbose == 1) {
     echo "Selected/generated colors (min|max):\n";
@@ -291,10 +315,8 @@ if($mode == "around") {
       $color[$key]['max'] = 255;
     } else {
       /**
-       * If the given value is within the enforced minimum (0) / maximum (255) boundaries (including an additional
-       * padding of 10 units from the min/max), a new boundary for the given value is calculated based on a random
-       * approximation towards the initial lower or upper boundary, thus, yielding new minima/maxima for further
-       * calculations.
+       * The reference value is not exactly in the middle of a range of 20 values. Therefore it is chosen
+       * randomly whether the range has one more value below or above the reference value.
        */
       if(random_int(0, 1)) {
         $color[$key]['min'] = $val-9;
@@ -313,7 +335,7 @@ if($mode == "around") {
   }
 
   /**
-   * Generate all possible color arrays.
+   * Generate all possible colors. These are 20 x 20 x 20 = 8000 combinations.
    */
   $colors = array();
   for($i = $color['r']['min']; $i <= $color['r']['max']; $i++) {
@@ -345,7 +367,7 @@ if($mode == "around") {
   }
 
   /**
-   * Delete the border color from the possible colors array.
+   * Delete the border color from the possible colors array, so that no tile has the same color as the border.
    */
   if(isset($colors[array_search([$borderColor['r'], $borderColor['g'], $borderColor['b']], $colors, true)])) {
     unset($colors[array_search([$borderColor['r'], $borderColor['g'], $borderColor['b']], $colors, true)]);
@@ -361,7 +383,7 @@ if($mode == "around") {
    */
 
   /**
-   * User selected or random generated color
+   * Reference color, selected by the user or generated randomly.
    */
   $r = $arg['r'];
   $g = $arg['g'];
@@ -373,18 +395,18 @@ if($mode == "around") {
   $colors = array();
 
   /**
-   * Generate color shades beyond the reference color.
+   * Generate the darker color shades below the reference color.
    */
-  for($i=$steps;$i>=1;$i--) {
-    $r1 = round($r-($r/100*($i*$multiplicator)), 0);
+  for($i=$config['steps'];$i>=1;$i--) {
+    $r1 = round($r-($r/100*($i*$config['multiplicator'])), 0);
     if($r1 < 0) {
       $r1 = 0;
     }
-    $g1 = round($g-($g/100*($i*$multiplicator)), 0);
+    $g1 = round($g-($g/100*($i*$config['multiplicator'])), 0);
     if($g1 < 0) {
       $g1 = 0;
     }
-    $b1 = round($b-($b/100*($i*$multiplicator)), 0);
+    $b1 = round($b-($b/100*($i*$config['multiplicator'])), 0);
     if($b1 < 0) {
       $b1 = 0;
     }
@@ -392,10 +414,10 @@ if($mode == "around") {
   }
 
   /**
-   * If there are no borders, the script can use the reference color in the color spectre.
+   * If there are no borders, the script can use the reference color as a tile color.
    * Otherwise the reference color is used as $borderColor.
    */
-  if($borderWidth == 0) {
+  if($config['borderWidth'] == 0) {
     $colors[] = [$r, $g, $b];
   } else {
     if($verbose == 1) {
@@ -405,18 +427,18 @@ if($mode == "around") {
   }
 
   /**
-   * Generate color shades above the reference color.
+   * Generate the brighter color shades above the reference color.
    */
-  for($i=1;$i<=$steps;$i++) {
-    $r1 = round($r+($r/100*($i*$multiplicator)), 0);
+  for($i=1;$i<=$config['steps'];$i++) {
+    $r1 = round($r+($r/100*($i*$config['multiplicator'])), 0);
     if($r1 > 255) {
       $r1 = 255;
     }
-    $g1 = round($g+($g/100*($i*$multiplicator)), 0);
+    $g1 = round($g+($g/100*($i*$config['multiplicator'])), 0);
     if($g1 > 255) {
       $g1 = 255;
     }
-    $b1 = round($b+($b/100*($i*$multiplicator)), 0);
+    $b1 = round($b+($b/100*($i*$config['multiplicator'])), 0);
     if($b1 > 255) {
       $b1 = 255;
     }
@@ -424,7 +446,7 @@ if($mode == "around") {
   }
 
   /**
-   * It is possible by percentage calculation that there are duplicate values in the array. These are cleaned up here.
+   * Due to rounding, there can be duplicate colors in the array, especially with dark colors. These are removed here.
    */
   $colors = array_unique($colors, SORT_REGULAR);
 
@@ -434,30 +456,30 @@ if($mode == "around") {
 }
 
 /**
- * Create image resource
+ * Create the image.
  */
 $im = imagecreatetruecolor($x, $y);
 
 /**
- * Draw grid between tiles, if borderWidth > 0
+ * Draw the grid between the tiles, if the border width is above 0.
  */
-if($borderWidth > 0) {
+if($config['borderWidth'] > 0) {
   $draw_x = 0;
   $draw_y = 0;
   while($draw_x < $x) {
-    $draw_x = $draw_x + $tileSize;
-    imagefilledrectangle($im, $draw_x, 0, ($draw_x + ($borderWidth-1)), $y, imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
-    $draw_x = $draw_x + $borderWidth;
+    $draw_x = $draw_x + $config['tileSize'];
+    imagefilledrectangle($im, $draw_x, 0, ($draw_x + ($config['borderWidth']-1)), $y, imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
+    $draw_x = $draw_x + $config['borderWidth'];
   }
   while($draw_y < $y) {
-    $draw_y = $draw_y + $tileSize;
-    imagefilledrectangle($im, 0, $draw_y, $x, ($draw_y + ($borderWidth-1)), imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
-    $draw_y = $draw_y + $borderWidth;
+    $draw_y = $draw_y + $config['tileSize'];
+    imagefilledrectangle($im, 0, $draw_y, $x, ($draw_y + ($config['borderWidth']-1)), imagecolorallocate($im, $borderColor['r'], $borderColor['g'], $borderColor['b']));
+    $draw_y = $draw_y + $config['borderWidth'];
   }
 }
 
 /**
- * Draw the tiles
+ * Draw the tiles column by column, each with a random color from the possible colors array.
  */
 $draw_x = 0;
 $draw_y = 0;
@@ -466,20 +488,20 @@ while($draw_x < $x) {
   while($draw_y < $y) {
     $randomColor = $colors[array_rand($colors)];
     $tileColor = imagecolorallocate($im, $randomColor[0], $randomColor[1], $randomColor[2]);
-    imagefilledrectangle($im, $draw_x, $draw_y, $draw_x+$tileSize-1, $draw_y+$tileSize-1, $tileColor);
-    $draw_y = $draw_y+$tileSize+$borderWidth;
+    imagefilledrectangle($im, $draw_x, $draw_y, $draw_x+$config['tileSize']-1, $draw_y+$config['tileSize']-1, $tileColor);
+    $draw_y = $draw_y+$config['tileSize']+$config['borderWidth'];
   }
-  $draw_x = $draw_x+$tileSize+$borderWidth;
+  $draw_x = $draw_x+$config['tileSize']+$config['borderWidth'];
 }
 
 /**
- * Save/Output the imagefile
+ * Save the image (CLI) or output it (browser).
  */
 if(empty($filename)) {
   /**
-   * If a valid hex value is provided, the filename will be generated above.
+   * If a valid hex code is provided, the filename has already been generated above.
    */
-  $filename = "noise_r".$arg['r']."-g".$arg['g']."-b".$arg['b']."-t".$tiles."-tS".$tileSize."-bW".$borderWidth."-m".($mode == "around" ? "A" : "B-mu".$multiplicator."-st".$steps)."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
+  $filename = "noise_r".$arg['r']."-g".$arg['g']."-b".$arg['b']."-t".$config['tiles']."-tS".$config['tileSize']."-bW".$config['borderWidth']."-m".($config['mode'] == "around" ? "A" : "B-mu".$config['multiplicator']."-st".$config['steps'])."_".md5(date("Y-m-d_H-i-s").microtime()).".png";
 }
 if($verbose == 1) {
   imagePNG($im, "./images/".$filename);
