@@ -6,7 +6,7 @@
  * 
  * @author    RundesBalli <github@rundesballi.com>
  * @copyright 2022 RundesBalli
- * @version   1.2.3
+ * @version   1.2.4
  * @see       https://github.com/RundesBalli/php-noise
  */
 
@@ -28,7 +28,7 @@ $config = [
     "tiles" => 50,
     "tileSize" => 20,
     "borderWidth" => 15,
-    "steps" => 50
+    "steps" => 50,
   ],
 ];
 
@@ -45,7 +45,7 @@ $introText = "       __
    \\ \\_\\           \\ \\_\\                                              
     \\/_/            \\/_/\n\n";
 // ASCII art generated with http://www.network-science.de/ascii/ (Font: larry3d)
-$introText.= "PHP noise image generator v1.2.3\n\n";
+$introText.= "PHP noise image generator v1.2.4\n\n";
 $introText.= "Visit: https://RundesBalli.com\n";
 $introText.= "       https://github.com/RundesBalli/php-noise\n\n";
 
@@ -118,7 +118,7 @@ function hex2rgb(string $hex): array|false {
     "r" => hexdec(substr($digits, 0, 2)),
     "g" => hexdec(substr($digits, 2, 2)),
     "b" => hexdec(substr($digits, 4, 2)),
-    "hex" => $hex
+    "hex" => $hex,
   ];
 }
 
@@ -481,7 +481,7 @@ if($verbose == 1) {
     imagePNG($im, "/tmp/".$filename);
     header('Content-Type: application/json');
     $output = [
-      'base64' => "data:image/png;base64,".base64_encode(file_get_contents("/tmp/".$filename))
+      'base64' => "data:image/png;base64,".base64_encode(file_get_contents("/tmp/".$filename)),
     ];
     unlink("/tmp/".$filename);
     die(json_encode($output));
